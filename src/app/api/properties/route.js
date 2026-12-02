@@ -3,6 +3,9 @@ import connectDB from "@/lib/mongodb";
 import Property from "@/models/Property";
 import User from "@/models/User";
 import { createNotification } from "@/utils/createNotification";
+import { CreateProperty } from "@/modules/property/application/CreateProperty";
+import { MongoPropertyRepository } from "@/modules/property/infrastructure/MongoPropertyRepository";
+import { GetProperties } from "@/modules/property/application/GetProperties";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "http://localhost:3001",
@@ -19,8 +22,6 @@ export async function OPTIONS() {
 
 export async function GET(request) {
   try {
-    await connectDB();
-
     const { searchParams } = new URL(request.url);
 
     const page = Math.max(Number(searchParams.get("page")) || 1, 1);
@@ -58,30 +59,21 @@ export async function GET(request) {
       ];
     }
 
-    const skip = (page - 1) * limit;
+    const propertyRepository = new MongoPropertyRepository();
 
-    const [properties, total] = await Promise.all([
-      Property.find(filter)
-        .populate("assignedAgent", "name email phone")
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit),
+    const getProperties = new GetProperties(propertyRepository);
 
-      Property.countDocuments(filter),
-    ]);
-
-    const totalPages = Math.ceil(total / limit);
+    const result = await getProperties.execute({
+      filter,
+      page,
+      limit,
+    });
 
     return NextResponse.json(
       {
         success: true,
-        data: properties,
-        pagination: {
-          page,
-          limit,
-          total,
-          totalPages,
-        },
+        data: result.properties,
+        pagination: result.pagination,
       },
       {
         status: 200,
@@ -110,7 +102,11 @@ export async function POST(request) {
 
     const body = await request.json();
 
-    const property = await Property.create(body);
+    const propertyRepository = new MongoPropertyRepository();
+
+    const createProperty = new CreateProperty(propertyRepository);
+
+    const property = await createProperty.execute(body);
 
     // Notify the assigned agent when a property is created.
     if (property.assignedAgent) {
