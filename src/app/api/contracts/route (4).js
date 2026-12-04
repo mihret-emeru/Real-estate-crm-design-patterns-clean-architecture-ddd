@@ -7,6 +7,8 @@ import Property from "@/models/Property";
 import Payment from "@/models/Payment";
 import generateContractNumber from "@/utils/generateContractNumber";
 import { createNotification } from "@/utils/createNotification";
+import { CreateContract } from "@/modules/contract/application/CreateContract";
+import { MongoContractRepository } from "@/modules/contract/infrastructure/MongoContractRepository";
 import Lead from "@/models/Lead";
 
 export async function POST(request) {
@@ -101,7 +103,11 @@ export async function POST(request) {
     // Create Contract
     // ==========================================
 
-    const contract = await Contract.create(contractData);
+    const contractRepository = new MongoContractRepository();
+
+    const createContract = new CreateContract(contractRepository);
+
+    const contract = await createContract.execute(contractData);
 
     // Notify the client when a contract is created.
     if (contract.client) {

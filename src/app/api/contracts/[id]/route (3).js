@@ -3,6 +3,9 @@ import connectDB from "@/lib/mongodb";
 import Contract from "@/models/Contract";
 import Property from "@/models/Property";
 import { createNotification } from "@/utils/createNotification";
+import { CompleteContract } from "@/modules/contract/application/CompleteContract";
+import { CancelContract } from "@/modules/contract/application/CancelContract";
+import { MongoContractRepository } from "@/modules/contract/infrastructure/MongoContractRepository";
 
 export async function GET(request, { params }) {
   try {
@@ -57,8 +60,7 @@ export async function PUT(request, { params }) {
     const { id } = await params;
 
     const body = await request.json();
-
-    const contract = await Contract.findById(id);
+    let contract = await Contract.findById(id);
 
     if (!contract) {
       return NextResponse.json(
@@ -75,12 +77,43 @@ export async function PUT(request, { params }) {
     // ==========================================
     // Update contract
     // ==========================================
-
     const previousStatus = contract.status;
+    const requestedStatus = body.status;
 
-    Object.assign(contract, body);
+    if (requestedStatus === "completed" || requestedStatus === "cancelled") {
+      // Preserve other contract field updates.
+      const { status, ...otherUpdates } = body;
 
-    await contract.save();
+      Object.assign(contract, otherUpdates);
+
+      await contract.save();
+
+      const contractRepository = new MongoContractRepository();
+
+      if (requestedStatus === "completed") {
+        const completeContract = new CompleteContract(contractRepository);
+
+        await completeContract.execute(id);
+      }
+
+      if (requestedStatus === "cancelled") {
+        const cancelContract = new CancelContract(contractRepository);
+
+        await cancelContract.execute(id);
+      }
+
+      // Retrieve the updated Mongoose document.
+      contract = await Contract.findById(id);
+
+      if (!contract) {
+        throw new Error("Contract not found after updating.");
+      }
+    } else {
+      // Preserve the existing behavior for other updates.
+      Object.assign(contract, body);
+
+      await contract.save();
+    }
 
     // Notify the client about contract cancellation or updates.
     if (contract.client) {
