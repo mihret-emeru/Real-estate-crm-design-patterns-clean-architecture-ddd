@@ -1,48 +1,99 @@
-# Real Estate CRM System
+# Real Estate CRM — Software Design and Architecture
 
+\<p align="center">
+&#x20; \<strong>Design Patterns • Clean Architecture • Domain-Driven Design\</strong>
+&#x20; \<br />
+\</p>
 
+\<p align="center">
+&#x20; \<img src="[https://img.shields.io/badge/Project-Real%20Estate%20CRM-789B83?style=for-the-badge](https://img.shields.io/badge/Project-Real%20Estate%20CRM-789B83?style=for-the-badge)" alt="Project" />
+&#x20; \<img src="[https://img.shields.io/badge/Course-SEng%20532-C9A66B?style=for-the-badge](https://img.shields.io/badge/Course-SEng%20532-C9A66B?style=for-the-badge)" alt="Course" />
+&#x20; \<img src="[https://img.shields.io/badge/Status-In%20Progress-blue?style=for-the-badge](https://img.shields.io/badge/Status-In%20Progress-blue?style=for-the-badge)" alt="Status" />
+\</p>
 
-![Real Estate](https://img.shields.io/badge/Real%20Estate-CRM-2F6B5F?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-In_Development-orange?style=for-the-badge)
-![License](https://img.shields.io/badge/License-Educational-blue?style=for-the-badge)
-![Version](https://img.shields.io/badge/Version-1.0-green?style=for-the-badge)
+---
 
-## Description
+## 📌 About the Project
 
-The **Real Estate CRM System** is a modern web-based platform that streamlines real estate operations through a centralized management system. It enables administrators, managers, agents, and clients to efficiently manage properties, customer relationships, sales, contracts, and daily business activities.
-##  Technology Stack
+This repository documents our academic group assignment on **Design Patterns, Clean Architecture, and Domain-Driven Design (DDD)**, applied to our existing **Real Estate Customer Relationship Management (CRM) System**.
 
-### Frontend
+The purpose of this assignment is to explore how established software design principles and architectural approaches can improve the organization, maintainability, modularity, and quality of a real-world software project.
 
-![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=next.js&logoColor=white)
-![React](https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+Rather than studying these concepts only theoretically, we will demonstrate their practical application through selected features of our Real Estate CRM.
 
-### Backend
+## 🎯 Objectives
 
-![Next.js API Routes](https://img.shields.io/badge/Next.js_API_Routes-000000?style=for-the-badge&logo=next.js&logoColor=white)
-![NextAuth.js](https://img.shields.io/badge/NextAuth.js-000000?style=for-the-badge)
+- Study the principles of Design Patterns, Clean Architecture, and DDD.
+- Review and analyze three relevant academic research papers.
+- Examine real-world case studies and identify applicable lessons.
+- Apply the selected concepts to at least three meaningful CRM components.
+- Test and evaluate the resulting implementation.
+- Document the entire process using GitHub.
 
-### Database
+## 🏗️ Selected Application Components
 
-![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)
-![Mongoose](https://img.shields.io/badge/Mongoose-880000?style=for-the-badge)
-#### Key Features
+| CRM Component       | Main Concept         | Intended Application                                                |
+| ------------------- | -------------------- | ------------------------------------------------------------------- |
+| Property Management | Clean Architecture   | Separation of business logic, application services, and data access |
+| Contract Management | Domain-Driven Design | Domain entities, business rules, and domain boundaries              |
+| Payment Management  | Design Patterns      | Appropriate patterns for payment integration and processing         |
 
-- AI-Powered Property Recommendations
-- Map-Based Property Search
-- Virtual Property Tours
-- Automated Lead Generation from Website & Social Media Ads
-- Lead Scoring & Prioritization
-- Real-Time Live Chat
-- Property Management
-- Client Management
-- Agent Management
-- Contract & Installment Payment Management
-- Reports & Analytics Dashboard
-- Secure Role-Based Authentication
-- Responsive Design for Desktop, Tablet & Mobile
-##### Credits
+## 🛠️ Technology Stack
 
-Real Estate CRM  System was created by Mercy and currently a work in progress.
+\<p align="center"> \<img src="[https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=next.js&logoColor=white](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=next.js&logoColor=white)" alt="Next.js" /> \<img src="[https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)" alt="JavaScript" /> \<img src="[https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)" alt="MongoDB" /> \<img src="[https://img.shields.io/badge/Mongoose-880000?style=for-the-badge&logo=mongoose&logoColor=white](https://img.shields.io/badge/Mongoose-880000?style=for-the-badge&logo=mongoose&logoColor=white)" alt="Mongoose" /> \<img src="[https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)" alt="Git" /> \<img src="[https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)" alt="GitHub" /> \</p>
+
+## 🚀 Setup and Run Instructions
+
+The assignment repository contains the topics that applied on exsiting CRM application. The actual CRM application is maintained in a separate project repository.
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/)
+- [Git](https://git-scm.com/)
+- [MongoDB Atlas](https://www.mongodb.com/products/platform/atlas) account or a local MongoDB instance
+- [Visual Studio Code](https://code.visualstudio.com/)
+
+### 1. Clone the CRM application
+
+```bash
+git clone <CRM_REPOSITORY_URL>
+```
+
+Move into the project directory:
+
+```bash
+cd <CRM_PROJECT_FOLDER>
+```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Configure environment variables
+
+Create a `.env.local` file in the CRM project's root directory.
+
+```env
+MONGODB_URI=your_mongodb_connection_string
+NEXTAUTH_SECRET=your_auth_secret
+NEXTAUTH_URL=http://localhost:3000
+```
+
+Replace the example values with your actual configuration. Never upload credentials or API keys to GitHub.
+
+### 4. Run the development server
+
+```bash
+npm run dev
+```
+
+### 5. Open the application
+
+Visit:
+
+```text
+http://localhost:3000
+`
+```
