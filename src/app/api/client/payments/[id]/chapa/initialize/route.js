@@ -6,6 +6,7 @@ import connectDB from "@/lib/mongodb";
 
 import Payment from "@/models/Payment";
 import User from "@/models/User";
+import ChapaAdapter from "@/modules/payment/infrastructure/adapters/ChapaAdapter.js";
 
 export async function POST(request, { params }) {
   try {
@@ -251,64 +252,34 @@ export async function POST(request, { params }) {
     // Initialize Chapa
     // ==========================================
 
-    const response = await fetch(
-      "https://api.chapa.co/v1/transaction/initialize",
-      {
-        method: "POST",
-
-        headers: {
-          Authorization: `Bearer ${secretKey}`,
-          "Content-Type": "application/json",
-        },
-
-        body: JSON.stringify(chapaPayload),
-
-        cache: "no-store",
-      },
-    );
-
-    const data = await response.json();
-
-    console.log("CHAPA RESPONSE:", JSON.stringify(data, null, 2));
-
     // ==========================================
-    // Chapa rejected initialization
+    // Initialize Chapa using Adapter
     // ==========================================
 
-    if (!response.ok || data?.status !== "success") {
-      let chapaMessage = "Chapa rejected the payment initialization.";
+    const chapaAdapter = new ChapaAdapter(secretKey);
 
-      if (typeof data?.message === "string") {
-        chapaMessage = data.message;
-      } else if (data?.message && typeof data.message === "object") {
-        chapaMessage = Object.entries(data.message)
-          .map(([field, errors]) => {
-            if (Array.isArray(errors)) {
-              return `${field}: ${errors.join(", ")}`;
-            }
+    let initialization;
 
-            return `${field}: ${String(errors)}`;
-          })
-          .join(" | ");
-      }
+    try {
+      initialization = await chapaAdapter.initializePayment(chapaPayload);
+    } catch (error) {
+      console.error("CHAPA INITIALIZATION FAILED:", error);
 
       return NextResponse.json(
         {
           success: false,
-          message: chapaMessage,
-          chapa: data,
+          message: error.message || "Chapa payment initialization failed.",
+          ...(error.responseData && { chapa: error.responseData }),
         },
-        {
-          status: 400,
-        },
+        { status: error.statusCode || 500 },
       );
     }
+
+    const checkoutUrl = initialization.checkoutUrl;
 
     // ==========================================
     // Checkout URL
     // ==========================================
-
-    const checkoutUrl = data?.data?.checkout_url;
 
     if (!checkoutUrl) {
       return NextResponse.json(
@@ -316,7 +287,6 @@ export async function POST(request, { params }) {
           success: false,
           message:
             "Chapa initialized the transaction but did not return a checkout URL.",
-          chapa: data,
         },
         { status: 500 },
       );

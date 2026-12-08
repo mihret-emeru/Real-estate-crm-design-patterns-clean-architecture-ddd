@@ -7,6 +7,9 @@ import Payment from "@/models/Payment";
 import User from "@/models/User";
 
 import { createNotification } from "@/utils/createNotification";
+import PaymentEventPublisher from "@/modules/payment/application/events/PaymentEventPublisher";
+import PaymentNotificationObserver from "@/modules/payment/application/observers/PaymentNotificationObserver";
+import createPaymentNotificationHandler from "@/modules/payment/application/observers/createPaymentNotificationHandler";
 
 export async function POST(request, { params }) {
   try {
@@ -187,17 +190,18 @@ export async function POST(request, { params }) {
     // Notify client about receipt submission
     // ==========================================
 
-    await createNotification({
-      recipient: payment.client,
-      type: "payment_receipt_submitted",
-      title: "Receipt Submitted",
+    // Publish receipt submission event
+    const eventPublisher = new PaymentEventPublisher();
+
+    eventPublisher.subscribe(
+      new PaymentNotificationObserver(createPaymentNotificationHandler),
+    );
+
+    await eventPublisher.publish({
+      type: "receipt_submitted",
+      paymentId: payment._id.toString(),
+      clientId: payment.client.toString(),
       message: `Your receipt for installment #${payment.installmentNumber} has been submitted and is waiting for verification.`,
-      link: `/client/payments/${payment._id}`,
-      metadata: {
-        paymentId: payment._id,
-        propertyId: payment.property,
-        installmentNumber: payment.installmentNumber,
-      },
     });
 
     // ==========================================

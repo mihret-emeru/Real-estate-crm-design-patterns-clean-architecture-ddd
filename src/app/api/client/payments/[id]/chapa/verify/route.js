@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 
 import { authOptions } from "@/lib/auth";
 import connectDB from "@/lib/mongodb";
-
+import ChapaAdapter from "@/modules/payment/infrastructure/adapters/ChapaAdapter.js";
 import Payment from "@/models/Payment";
 
 export async function GET(request, { params }) {
@@ -38,9 +38,26 @@ export async function GET(request, { params }) {
 
     const { id } = await params;
 
-    const { searchParams } = new URL(request.url);
+    const payment = await Payment.findOne({
+      _id: id,
+      client: session.user.id,
+    });
 
-    const txRef = searchParams.get("tx_ref") || searchParams.get("trx_ref");
+    if (!payment) {
+      return NextResponse.json(
+        { success: false, message: "Payment not found." },
+        { status: 404 },
+      );
+    }
+
+    const txRef = payment.transactionReference;
+
+    if (!txRef) {
+      return NextResponse.json(
+        { success: false, message: "No Chapa transaction reference found." },
+        { status: 400 },
+      );
+    }
 
     console.log("==========================================");
     console.log("CHAPA VERIFY");
@@ -52,24 +69,11 @@ export async function GET(request, { params }) {
     // TRANSACTION REFERENCE
     // ==========================================
 
-    if (!txRef) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Transaction reference is missing.",
-        },
-        { status: 400 },
-      );
-    }
-
     // ==========================================
     // FIND PAYMENT
     // ==========================================
 
-    const payment = await Payment.findOne({
-      _id: id,
-      client: session.user.id,
-    }).populate("property", "title currency");
+    await payment.populate("property", "title currency");
 
     if (!payment) {
       return NextResponse.json(
@@ -135,56 +139,45 @@ export async function GET(request, { params }) {
     // VERIFY WITH CHAPA
     // ==========================================
 
+    // ==========================================
+    // VERIFY WITH CHAPA USING ADAPTER
+    // ==========================================
+
     console.log("Verifying transaction with Chapa...");
     console.log("Transaction:", txRef);
 
-    const response = await fetch(
-      `https://api.chapa.co/v1/transaction/verify/${encodeURIComponent(txRef)}`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${secretKey}`,
-          "Content-Type": "application/json",
-        },
-        cache: "no-store",
-      },
-    );
+    const chapaAdapter = new ChapaAdapter(secretKey);
 
-    const chapaData = await response.json();
+    let transaction;
+
+    try {
+      transaction = await chapaAdapter.verifyPayment(txRef);
+      console.log("CHAPA VERIFICATION RESULT:", transaction);
+      console.log("CHAPA TRANSACTION STATUS:", transaction?.status);
+    } catch (error) {
+      console.error("CHAPA VERIFICATION FAILED:", error);
+
+      return NextResponse.json(
+        {
+          success: false,
+          message: error.message || "Chapa verification request failed.",
+        },
+        { status: error.statusCode || 400 },
+      );
+    }
 
     console.log("==========================================");
     console.log("CHAPA VERIFY RESPONSE");
     console.log("Transaction Reference:", txRef);
-    console.log("HTTP Status:", response.status);
-    console.log("HTTP OK:", response.ok);
-    console.log("Chapa status:", chapaData?.status);
-    console.log("Chapa message:", chapaData?.message);
-    console.log("Transaction status:", chapaData?.data?.status);
-    console.log("Transaction reference:", chapaData?.data?.tx_ref);
-    console.log("Transaction amount:", chapaData?.data?.amount);
-    console.log("Transaction currency:", chapaData?.data?.currency);
-    console.log("Full Chapa response:", JSON.stringify(chapaData, null, 2));
+    console.log("Transaction status:", transaction?.status);
+    console.log("Transaction reference:", transaction?.tx_ref);
+    console.log("Transaction amount:", transaction?.amount);
+    console.log("Transaction currency:", transaction?.currency);
     console.log("==========================================");
-
-    // ==========================================
-    // CHAPA API ERROR
-    // ==========================================
-
-    if (!response.ok) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: chapaData?.message || "Chapa verification request failed.",
-        },
-        { status: 400 },
-      );
-    }
 
     // ==========================================
     // TRANSACTION
     // ==========================================
-
-    const transaction = chapaData?.data;
 
     if (!transaction) {
       return NextResponse.json(
@@ -202,7 +195,7 @@ export async function GET(request, { params }) {
     // PAYMENT STILL PENDING
     // ==========================================
 
-    if (chapaData?.status !== "success" || transaction?.status !== "success") {
+    if (transaction?.status !== "success") {
       console.log("Chapa transaction is not successful yet.");
 
       payment.paymentStatus = "pending";

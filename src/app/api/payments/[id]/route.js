@@ -6,7 +6,9 @@ import connectDB from "@/lib/mongodb";
 import Payment from "@/models/Payment";
 import Contract from "@/models/Contract";
 
-import { createNotification } from "@/utils/createNotification";
+import PaymentEventPublisher from "@/modules/payment/application/events/PaymentEventPublisher.js";
+import PaymentNotificationObserver from "@/modules/payment/application/observers/PaymentNotificationObserver.js";
+import createPaymentNotificationHandler from "@/modules/payment/application/observers/createPaymentNotificationHandler.js";
 
 export async function GET(request, { params }) {
   try {
@@ -201,47 +203,32 @@ export async function PUT(request, { params }) {
     // ==========================================
     // Notify client about payment verification
     // ==========================================
+    // ==========================================
+    // PUBLISH PAYMENT VERIFICATION EVENT
+    // ==========================================
 
-    let notificationTitle = "";
-    let notificationMessage = "";
+    const eventTypes = {
+      paid: "payment_approved",
+      rejected: "payment_rejected",
+      review_required: "payment_requires_review",
+    };
 
-    if (status === "paid") {
-      notificationTitle = "Payment Approved";
+    const eventPublisher = new PaymentEventPublisher();
 
-      notificationMessage = `Your payment for installment #${payment.installmentNumber}
-   has been approved successfully.`;
-    }
+    eventPublisher.subscribe(
+      new PaymentNotificationObserver(createPaymentNotificationHandler),
+    );
 
-    if (status === "rejected") {
-      notificationTitle = "Payment Rejected";
-
-      notificationMessage = `Your payment for installment #${payment.installmentNumber}
-   has been rejected. Please review the verification note and submit a new payment if required.`;
-    }
-
-    if (status === "review_required") {
-      notificationTitle = "Payment Requires Review";
-
-      notificationMessage = `Your payment for installment #${payment.installmentNumber}
-  requires additional verification.`;
-    }
-
-    await createNotification({
-      recipient: payment.client,
-      type: `payment_${status}`,
-      title: notificationTitle,
-      message: notificationMessage,
-      link: `/client/payments/${payment._id}`,
-      metadata: {
-        paymentId: payment._id,
-        propertyId: payment.property,
-        installmentNumber: payment.installmentNumber,
-        status,
-        verificationNotes: payment.verificationNotes || "",
-      },
+    await eventPublisher.publish({
+      type: eventTypes[status],
+      paymentId: payment._id.toString(),
+      clientId: payment.client?.toString(),
+      propertyId: payment.property?.toString(),
+      installmentNumber: payment.installmentNumber,
+      status,
+      verificationNotes: payment.verificationNotes || "",
       sendEmailNotification: true,
     });
-
     return NextResponse.json({
       success: true,
       message:

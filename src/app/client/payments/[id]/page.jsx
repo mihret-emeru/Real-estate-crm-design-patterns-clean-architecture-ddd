@@ -85,15 +85,10 @@ export default function ClientPaymentDetailsPage() {
     let cancelled = false;
 
     async function verifyChapaPayment(reference) {
-      const response = await fetch(
-        `/api/client/payments/${id}/chapa/verify?tx_ref=${encodeURIComponent(
-          reference,
-        )}`,
-        {
-          method: "GET",
-          cache: "no-store",
-        },
-      );
+      const response = await fetch(`/api/client/payments/${id}/chapa/verify`, {
+        method: "GET",
+        cache: "no-store",
+      });
 
       const data = await response.json();
 
@@ -116,6 +111,11 @@ export default function ClientPaymentDetailsPage() {
         // ==========================================
 
         if (paymentResult === "returned" && txRef) {
+          console.log("CHAPA RETURN CHECK:", {
+            paymentResult,
+            txRef,
+            id,
+          });
           console.log("🔥 RETURNED FROM CHAPA — STARTING VERIFICATION");
 
           setVerifying(true);
@@ -397,7 +397,19 @@ export default function ClientPaymentDetailsPage() {
         },
       );
 
-      const data = await response.json();
+      const responseText = await response.text();
+
+      let data;
+
+      try {
+        data = JSON.parse(responseText);
+      } catch {
+        console.error("CHAPA API RETURNED HTML:", responseText);
+
+        throw new Error(
+          `Chapa API returned an HTML error page (HTTP ${response.status}). Check the Next.js server terminal for the underlying error.`,
+        );
+      }
 
       console.log("Chapa initialize response:", data);
 

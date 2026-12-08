@@ -9,22 +9,24 @@ import Lead from "@/models/Lead";
 import Property from "@/models/Property";
 import { createNotification } from "@/utils/createNotification";
 
+import { SignContract } from "@/modules/contract/application/SignContract";
+import { MongoContractRepository } from "@/modules/contract/infrastructure/MongoContractRepository";
+
 export async function POST(request, { params }) {
   try {
     await connectDB();
 
     const session = await getServerSession(authOptions);
 
+    // 1. Authentication
     if (!session?.user?.id) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Unauthorized.",
-        },
+        { success: false, message: "Unauthorized." },
         { status: 401 },
       );
     }
 
+    // 2. Only clients can sign contracts
     if (session.user.role !== "client") {
       return NextResponse.json(
         {
@@ -36,39 +38,29 @@ export async function POST(request, { params }) {
     }
 
     const { id } = await params;
-
     const body = await request.json();
-
     const { signature } = body;
 
+    // 3. Validate signature
     if (!signature) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Signature is required.",
-        },
+        { success: false, message: "Signature is required." },
         { status: 400 },
       );
     }
 
-    const contract = await Contract.findById(id);
+    // 4. Find contract
+    const existingContract = await Contract.findById(id);
 
-    if (!contract) {
+    if (!existingContract) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Contract not found.",
-        },
+        { success: false, message: "Contract not found." },
         { status: 404 },
       );
     }
 
-    /*
-     * Make sure this contract belongs
-     * to the currently logged-in client.
-     */
-
-    if (String(contract.client) !== String(session.user.id)) {
+    // 5. Verify contract ownership
+    if (String(existingContract.client) !== String(session.user.id)) {
       return NextResponse.json(
         {
           success: false,
@@ -78,12 +70,8 @@ export async function POST(request, { params }) {
       );
     }
 
-    /*
-     * Only generated contracts require
-     * client signing.
-     */
-
-    if (contract.contractType !== "generated") {
+    // 6. Only generated contracts can be signed online
+    if (existingContract.contractType !== "generated") {
       return NextResponse.json(
         {
           success: false,
@@ -93,7 +81,7 @@ export async function POST(request, { params }) {
       );
     }
 
-    if (contract.status !== "pending_signature") {
+    if (existingContract.status !== "pending_signature") {
       return NextResponse.json(
         {
           success: false,
@@ -103,18 +91,20 @@ export async function POST(request, { params }) {
       );
     }
 
-    /*
-     * Save signature.
-     */
+    // 7. Execute signing through the DDD application use case
+    const contractRepository = new MongoContractRepository();
+    const signContract = new SignContract(contractRepository);
 
-    contract.clientSignature = signature;
-    contract.clientSignedAt = new Date();
+    await signContract.execute({
+      contractId: id,
+      signature,
+    });
 
-    contract.status = "signed";
+    // Fetch the updated Mongoose document.
+    // This preserves the existing API response format for the frontend.
+    const contract = await Contract.findById(id);
 
-    await contract.save();
-
-    // Notify the responsible manager that the client signed the contract.
+    // 8. Notify the responsible manager
     try {
       await createNotification({
         recipient: contract.manager,
@@ -135,25 +125,20 @@ export async function POST(request, { params }) {
       console.error("Contract signed notification error:", notificationError);
     }
 
-    /*
-     * Property becomes sold after
-     * client signs the generated contract.
-     */
-
+    // 9. Mark property as sold
     await Property.findByIdAndUpdate(contract.property, {
       status: "sold",
     });
-    // Update lead score and status when the property is sold.
+
     const property = await Property.findById(contract.property);
 
+    // 10. Update the related lead
     let lead = null;
 
-    // Prefer the lead explicitly linked to this contract.
     if (contract.lead) {
       lead = await Lead.findById(contract.lead);
     }
 
-    // Fall back to the client's lead if no linked lead was found.
     if (!lead && contract.client) {
       lead = await Lead.findOne({
         client: contract.client,
